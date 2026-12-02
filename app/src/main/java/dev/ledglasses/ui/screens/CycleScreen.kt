@@ -125,7 +125,9 @@ private fun move(graph: AppGraph, from: Int, to: Int) = graph.library.update { s
 private fun EntryThumb(lib: LibraryState, entry: PlaylistEntry, modifier: Modifier) {
     when (entry) {
         is PlaylistEntry.UserSprite -> LedMatrix(lib.sprite(entry.id)?.sprite, modifier, glow = false)
-        is PlaylistEntry.UserAnimation -> AnimatedMatrix(lib.animation(entry.id)?.let(lib::framesOf).orEmpty(), modifier, glow = false)
+        is PlaylistEntry.UserAnimation -> lib.animation(entry.id).let { a ->
+            AnimatedMatrix(a?.let(lib::framesOf).orEmpty(), modifier, glow = false, loop = a?.loop ?: true)
+        }
         is PlaylistEntry.FactoryImage -> LedMatrix(Presets.factoryImages.getOrNull(entry.index), modifier, glow = false)
         is PlaylistEntry.FactoryAnimation -> Box(modifier, contentAlignment = Alignment.Center) {
             LedMatrix(null, Modifier.fillMaxWidth(), glow = false)
@@ -176,7 +178,7 @@ private fun AddEntrySheet(lib: LibraryState, onDismiss: () -> Unit, onAdd: (Play
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(lib.animations, key = { it.id }) { a ->
                             PickCard(a.name, onClick = { onAdd(PlaylistEntry.UserAnimation(a.id)) }) {
-                                AnimatedMatrix(lib.framesOf(a), Modifier.fillMaxWidth(), glow = false)
+                                AnimatedMatrix(lib.framesOf(a), Modifier.fillMaxWidth(), glow = false, loop = a.loop)
                             }
                         }
                     }

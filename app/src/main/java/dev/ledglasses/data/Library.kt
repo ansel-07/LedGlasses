@@ -15,19 +15,39 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** Biblioteca del usuario en `files/library.json`. Se guarda sola (con un pequeño retardo) al cambiar. */
 @OptIn(FlowPreview::class)
 class Library(dir: File, scope: CoroutineScope) {
     private val file = AtomicFile(File(dir, "library.json"))
-    private val _state = MutableStateFlow(load())
+    private val loaded = load()
+    private val _state = MutableStateFlow(addMissingPacks(loaded))
     val state: StateFlow<LibraryState> = _state.asStateFlow()
     val current: LibraryState get() = _state.value
 
     init {
-        _state.drop(1).debounce(400).onEach(::save).launchIn(CoroutineScope(scope.coroutineContext + Dispatchers.IO))
+        val io = CoroutineScope(scope.coroutineContext + Dispatchers.IO)
+        _state.drop(1).debounce(400).onEach(::save).launchIn(io)
+        // Si se acaba de añadir un pack integrado, guardarlo ya (drop(1) se salta el estado inicial).
+        if (_state.value != loaded) io.launch { save(_state.value) }
     }
+
+    /** Añade cada pack integrado una sola vez: sus sprites y animaciones, y estas al principio de la lista. */
+    private fun addMissingPacks(s: LibraryState): LibraryState =
+        BuiltinPacks.all.fold(s) { st, pack ->
+            if (pack.id in st.importedPacks) return@fold st
+            val spriteIds = st.sprites.map { it.id }.toSet()
+            val animIds = st.animations.map { it.id }.toSet()
+            val newAnims = pack.animations.filter { it.id !in animIds }
+            st.copy(
+                sprites = st.sprites + pack.sprites.filter { it.id !in spriteIds },
+                animations = st.animations + newAnims,
+                playlist = newAnims.map { PlaylistEntry.UserAnimation(it.id) } + st.playlist,
+                importedPacks = st.importedPacks + pack.id,
+            )
+        }
 
     fun update(transform: (LibraryState) -> LibraryState) = _state.update(transform)
 

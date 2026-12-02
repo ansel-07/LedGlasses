@@ -37,6 +37,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -81,12 +82,12 @@ fun AnimationsScreen(graph: AppGraph, lib: LibraryState, padding: PaddingValues,
             val frames = lib.framesOf(anim)
             Card(onClick = { onEdit(anim.id) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AnimatedMatrix(frames, Modifier.width(128.dp), glow = false)
+                    AnimatedMatrix(frames, Modifier.width(128.dp), glow = false, loop = anim.loop)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(anim.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            "${frames.size} fotogramas · ${"%.1f".format(frames.sumOf { it.second } / 1000.0)} s",
+                            "${frames.size} fotogramas · " + if (anim.loop) "${"%.1f".format(frames.sumOf { it.second } / 1000.0)} s en bucle" else "una vez y se queda fija",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -106,6 +107,7 @@ fun AnimationEditorScreen(graph: AppGraph, id: String, onClose: () -> Unit, onNe
     val original = remember(id) { graph.library.current.animation(id) }
     var name by rememberSaveable { mutableStateOf(original?.name ?: "Animación ${graph.library.current.animations.size + 1}") }
     var frames by remember { mutableStateOf(original?.frames ?: emptyList()) }
+    var loop by rememberSaveable { mutableStateOf(original?.loop ?: true) }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf(true) }
     var picking by remember { mutableStateOf<PickMode?>(null) }
@@ -114,11 +116,11 @@ fun AnimationEditorScreen(graph: AppGraph, id: String, onClose: () -> Unit, onNe
 
     val valid = frames.filter { lib.sprite(it.spriteId) != null }
     val resolved = valid.map { lib.sprite(it.spriteId)!!.sprite to it.durationMs }
-    val dirty = original == null && frames.isNotEmpty() || original != null && (frames != original.frames || name != original.name)
+    val dirty = original == null && frames.isNotEmpty() || original != null && (frames != original.frames || name != original.name || loop != original.loop)
     if (selected > frames.lastIndex) selected = frames.lastIndex.coerceAtLeast(0)
 
     fun save() {
-        graph.library.saveAnimation(Animation(original?.id ?: newId(), name.ifBlank { "Sin nombre" }, valid))
+        graph.library.saveAnimation(Animation(original?.id ?: newId(), name.ifBlank { "Sin nombre" }, valid, loop))
         onClose()
     }
 
@@ -150,13 +152,24 @@ fun AnimationEditorScreen(graph: AppGraph, id: String, onClose: () -> Unit, onNe
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)) {
-                AnimatedMatrix(resolved, Modifier.fillMaxWidth().padding(8.dp), playing = playing)
+                AnimatedMatrix(resolved, Modifier.fillMaxWidth().padding(8.dp), playing = playing, loop = loop)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { playing = !playing }) { Text(if (playing) "Pausar vista previa" else "Reproducir") }
-                FilledTonalButton(onClick = { graph.player.previewAnimation(name, resolved) }, enabled = resolved.isNotEmpty()) { Text("Probar en las gafas") }
+                FilledTonalButton(onClick = { graph.player.previewAnimation(name, resolved, loop) }, enabled = resolved.isNotEmpty()) { Text("Probar en las gafas") }
             }
 
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Repetir en bucle")
+                    Text(
+                        if (loop) "Se repite sin parar." else "Se reproduce una vez y se queda en el último fotograma (como el modo killer).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = loop, onCheckedChange = { loop = it })
+            }
             Text("Fotogramas (${frames.size})", style = MaterialTheme.typography.titleSmall)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(frames) { i, f ->

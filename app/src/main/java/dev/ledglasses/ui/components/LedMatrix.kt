@@ -84,13 +84,21 @@ fun AnimatedMatrix(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
     glow: Boolean = true,
+    /** false → se para en el último fotograma; en las vistas previas se repite tras una pausa. */
+    loop: Boolean = true,
     onFrame: (Int) -> Unit = {},
 ) {
     var index by remember { mutableIntStateOf(0) }
     val frameCallback by rememberUpdatedState(onFrame)
-    LaunchedEffect(frames, playing) {
+    LaunchedEffect(frames, playing, loop) {
         if (index >= frames.size) index = 0
         while (playing && frames.size > 1) {
+            if (!loop && index == frames.lastIndex) {
+                delay(3_000)
+                index = 0
+                frameCallback(0)
+                continue
+            }
             delay(frames[index].second.toLong().coerceAtLeast(16))
             index = (index + 1) % frames.size
             frameCallback(index)

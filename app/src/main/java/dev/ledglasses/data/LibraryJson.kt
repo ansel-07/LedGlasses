@@ -14,7 +14,7 @@ internal object LibraryJson {
             JSONObject().put("id", it.id).put("name", it.name).put("pixels", it.sprite.toDigits())
         }))
         put("animations", JSONArray(s.animations.map { a ->
-            JSONObject().put("id", a.id).put("name", a.name).put("frames", JSONArray(a.frames.map {
+            JSONObject().put("id", a.id).put("name", a.name).put("loop", a.loop).put("frames", JSONArray(a.frames.map {
                 JSONObject().put("sprite", it.spriteId).put("ms", it.durationMs)
             }))
         }))
@@ -26,6 +26,7 @@ internal object LibraryJson {
                 is PlaylistEntry.FactoryAnimation -> JSONObject().put("type", "factoryAnimation").put("index", e.index)
             }
         }))
+        put("importedPacks", JSONArray(s.importedPacks.toList()))
         val st = s.settings
         put("settings", JSONObject().apply {
             put("simulated", st.simulated)
@@ -47,7 +48,7 @@ internal object LibraryJson {
         val animations = o.optJSONArray("animations").objects().map { a ->
             Animation(a.getString("id"), a.getString("name"), a.optJSONArray("frames").objects().map {
                 Frame(it.getString("sprite"), it.getInt("ms"))
-            })
+            }, a.optBoolean("loop", true))
         }
         val playlist = o.optJSONArray("playlist").objects().mapNotNull {
             when (it.optString("type")) {
@@ -70,7 +71,8 @@ internal object LibraryJson {
             chunkDelayMs = st.optInt("chunkDelayMs", d.chunkDelayMs),
             smoothAnimations = st.optBoolean("smoothAnimations", d.smoothAnimations),
         )
-        return LibraryState(sprites, animations, playlist, settings)
+        val packs = o.optJSONArray("importedPacks")?.let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() }.orEmpty()
+        return LibraryState(sprites, animations, playlist, settings, packs)
     }
 
     private fun JSONArray?.objects(): List<JSONObject> =

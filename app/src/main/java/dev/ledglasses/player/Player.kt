@@ -111,8 +111,9 @@ class Player(
                 suspend { showSprite(s) }
             }
             is PlaylistEntry.UserAnimation -> {
-                val frames = lib.animation(entry.id)?.let(lib::framesOf).orEmpty()
-                suspend { runAnimation(frames) }
+                val anim = lib.animation(entry.id)
+                val frames = anim?.let(lib::framesOf).orEmpty()
+                suspend { runAnimation(frames, anim?.loop ?: true) }
             }
             is PlaylistEntry.FactoryImage -> {
                 val s = Presets.factoryImages.getOrNull(entry.index)
@@ -137,9 +138,9 @@ class Player(
     }
 
     /** Vista previa desde el editor de animaciones (aún sin guardar). */
-    fun previewAnimation(title: String, frames: List<Pair<Sprite, Int>>) {
+    fun previewAnimation(title: String, frames: List<Pair<Sprite, Int>>, loop: Boolean = true) {
         _now.update { it.copy(title = title, subtitle = "Editor", position = -1, sendFailed = false) }
-        launchShow { runAnimation(frames) }
+        launchShow { runAnimation(frames, loop) }
     }
 
     fun describe(entry: PlaylistEntry): Pair<String, String> {
@@ -169,23 +170,26 @@ class Player(
         report(link().sendSprite(sprite))
     }
 
-    private suspend fun runAnimation(frames: List<Pair<Sprite, Int>>) {
+    /** Con loop = false se reproduce una vez y se queda en el último fotograma (p. ej. el modo killer). */
+    private suspend fun runAnimation(frames: List<Pair<Sprite, Int>>, loop: Boolean = true) {
         if (frames.isEmpty()) return
         if (frames.size == 1) return showSprite(frames[0].first)
         val l = link()
         animating = true
         l.setBusy(true)
         try {
-            while (currentCoroutineContext().isActive) {
-                for ((sprite, ms) in frames) {
+            do {
+                for ((i, pair) in frames.withIndex()) {
+                    val (sprite, ms) = pair
                     val start = System.currentTimeMillis()
                     if (l.state.value is LinkState.Connected) wake.keepAwake(ms + 10_000L)
                     _now.update { it.copy(frame = sprite) }
                     report(l.sendSprite(sprite))
+                    if (!loop && i == frames.lastIndex) break // se queda fija
                     val elapsed = System.currentTimeMillis() - start
                     delay((ms - elapsed).coerceAtLeast(0))
                 }
-            }
+            } while (loop && currentCoroutineContext().isActive)
         } finally {
             animating = false
             l.setBusy(false)

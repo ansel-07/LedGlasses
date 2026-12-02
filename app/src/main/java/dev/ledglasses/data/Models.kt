@@ -8,7 +8,8 @@ data class SpriteItem(val id: String, val name: String, val sprite: Sprite)
 /** Fotograma de una animación: referencia a un sprite de la biblioteca y cuánto dura. */
 data class Frame(val spriteId: String, val durationMs: Int)
 
-data class Animation(val id: String, val name: String, val frames: List<Frame>)
+/** loop = false → se reproduce una vez y se queda en el último fotograma. */
+data class Animation(val id: String, val name: String, val frames: List<Frame>, val loop: Boolean = true)
 
 /** Elemento de la lista de ciclado. */
 sealed interface PlaylistEntry {
@@ -35,6 +36,8 @@ data class LibraryState(
     val animations: List<Animation> = emptyList(),
     val playlist: List<PlaylistEntry> = emptyList(),
     val settings: Settings = Settings(),
+    /** Packs integrados ya añadidos (para no volver a añadirlos si el usuario los borra). */
+    val importedPacks: Set<String> = emptySet(),
 ) {
     fun sprite(id: String): SpriteItem? = sprites.firstOrNull { it.id == id }
     fun animation(id: String): Animation? = animations.firstOrNull { it.id == id }

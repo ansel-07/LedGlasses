@@ -13,7 +13,7 @@ Objetivos:
 - Editor de **sprites** (24 × 9, 3 niveles de brillo) y de **animaciones** a partir de sprites.
 - **Ciclado** de sprites/animaciones desde una notificación visible en la pantalla de bloqueo.
 
-> Estado: v0.1 — compila y pasa los tests; pendiente de probar con las gafas.
+> Estado: v0.2 — compila y pasa los tests; pendiente de probar con las gafas.
 
 ## Qué hace
 
@@ -25,6 +25,9 @@ Objetivos:
   El firmware no guarda animaciones propias, así que el móvil envía cada fotograma (≈ 3 fps como máximo).
 - **Ciclo**: lista de sprites/animaciones/contenido de fábrica, con cambio automático cada N segundos.
 - **Notificación** permanente, visible en la pantalla de bloqueo, con ⏮ ⏯ ⏭ sin necesidad de expandirla.
+- **Pack de ojos para cosplay** integrado: ojos normales con rubor y parpadeo, contento ^ ^, sorpresa (anillos vacíos)
+  y modo killer (X que se traza y se queda fija). Se añade una sola vez a la biblioteca, también al actualizar.
+- Animaciones **en bucle o de una sola vez** (se quedan en el último fotograma).
 - **Gafas simuladas** en Ajustes para probar todo sin hardware.
 
 ## Consumo de batería
