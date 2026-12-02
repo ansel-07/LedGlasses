@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vista compacta de la notificación: los botones se ven sin expandirla (también en la pantalla de bloqueo). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/title"
+            style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/subtitle"
+            style="@style/TextAppearance.Compat.Notification.Info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/previous"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/notification_button"
+        android:contentDescription="Anterior"
+        android:src="@drawable/ic_prev"
+        android:tint="#5B8CFF" />
+
+    <ImageButton
+        android:id="@+id/toggle"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginHorizontal="4dp"
+        android:background="@drawable/notification_button"
+        android:contentDescription="Pausar ciclo"
+        android:src="@drawable/ic_pause"
+        android:tint="#5B8CFF" />
+
+    <ImageButton
+        android:id="@+id/next"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/notification_button"
+        android:contentDescription="Siguiente"
+        android:src="@drawable/ic_next"
+        android:tint="#5B8CFF" />
+</LinearLayout>

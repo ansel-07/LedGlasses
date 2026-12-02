@@ -31,7 +31,7 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
             }
             // App personal: la release se firma con la clave de depuración local.
             signingConfig = signingConfigs.getByName("debug")

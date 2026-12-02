@@ -13,7 +13,32 @@ Objetivos:
 - Editor de **sprites** (24 × 9, 3 niveles de brillo) y de **animaciones** a partir de sprites.
 - **Ciclado** de sprites/animaciones desde una notificación visible en la pantalla de bloqueo.
 
-> Estado: en desarrollo.
+> Estado: v0.1 — compila y pasa los tests; pendiente de probar con las gafas.
+
+## Qué hace
+
+- **Gafas**: búsqueda inicial (filtro por hardware, se para sola), reconexión automática sin escanear,
+  brillo, encendido/apagado, imágenes y animaciones de fábrica.
+- **Sprites**: editor táctil 24 × 9 con 3 niveles de brillo, desplazar, espejo, voltear, invertir; vista en vivo en las gafas.
+  Las 11 imágenes de fábrica vienen importadas como sprites editables.
+- **Animaciones**: secuencias de sprites con duración por fotograma; vista previa local y prueba en las gafas.
+  El firmware no guarda animaciones propias, así que el móvil envía cada fotograma (≈ 3 fps como máximo).
+- **Ciclo**: lista de sprites/animaciones/contenido de fábrica, con cambio automático cada N segundos.
+- **Notificación** permanente, visible en la pantalla de bloqueo, con ⏮ ⏯ ⏭ sin necesidad de expandirla.
+- **Gafas simuladas** en Ajustes para probar todo sin hardware.
+
+## Consumo de batería
+
+| Qué | Cómo |
+|---|---|
+| Búsqueda | Solo al vincular, con `ScanFilter` (filtra el chip) y parada a los 15 s |
+| Reconexión | `connectGatt(autoConnect = true)`: espera el chip Bluetooth, el móvil duerme |
+| Intervalo de conexión | `LOW_POWER` en reposo; `BALANCED` (o `HIGH` si se activa) solo mientras hay animación |
+| CPU | Wakelock parcial solo mientras se anima o cicla, siempre con expiración |
+| Proceso | Servicio en primer plano `connectedDevice` para que Android no lo mate |
+| Red | Ninguna: sin permiso `INTERNET` |
+
+En HyperOS/MIUI conviene poner la app en «Sin restricciones» de batería y activar «Inicio automático».
 
 ## Protocolo (resumen)
 
@@ -49,4 +74,15 @@ Sin ella la app compila, pero no puede hablar con las gafas (los tests de cifrad
 ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
 ```
 
-Requiere Android 13+ (probada en Android 16).
+Requiere Android 13+. La release se firma con la clave de depuración local (es una app personal) y se optimiza con R8 (~2,5 MB).
+
+## Estructura
+
+```
+protocol/  cifrado AES, comandos, Sprite (24×9) y su codificación, contenido de fábrica
+ble/       GlassesLink (BLE real y simulado), escáner
+data/      biblioteca local (library.json): sprites, animaciones, lista, ajustes
+player/    qué se muestra: sprites, animaciones fotograma a fotograma, ciclado
+service/   servicio en primer plano + notificación con controles
+ui/        Jetpack Compose
+```
